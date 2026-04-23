@@ -1,0 +1,59 @@
+{% if block.settings.offer_id != blank %}
+  <bs-widget
+    data-domain="{{ shop.permanent_domain }}"
+    data-offer="{{ block.settings.offer_id }}"
+    data-position="{{ block.settings.position }}"
+    style="display:block;margin:{{ block.settings.margin_top }}px 0 {{ block.settings.margin_bottom }}px;"
+  ></bs-widget>
+
+  <script
+    type="module"
+    src="{{ 'bundle.js' | asset_url }}"
+    defer
+  ></script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Beyond Storefront Widget",
+  "target": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "offer_id",
+      "label": "Offer ID",
+      "info": "Enter the offer ID from your Beyond Storefront dashboard."
+    },
+    {
+      "type": "select",
+      "id": "position",
+      "label": "Widget position",
+      "options": [
+        { "value": "inline", "label": "Inline" },
+        { "value": "sticky", "label": "Sticky bottom" }
+      ],
+      "default": "inline"
+    },
+    {
+      "type": "range",
+      "id": "margin_top",
+      "label": "Margin top",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "margin_bottom",
+      "label": "Margin bottom",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 16
+    }
+  ]
+}
+{% endschema %}

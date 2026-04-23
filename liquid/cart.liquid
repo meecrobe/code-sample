@@ -1,0 +1,164 @@
+{% assign free_shipping_threshold = 100 %}
+{% assign remaining = free_shipping_threshold | minus: cart.total_price | divided_by: 100.0 %}
+
+<div class="cart-page" data-cart>
+  <h1 class="cart-page__title">Your Cart</h1>
+
+  {% if cart.item_count == 0 %}
+    <div class="cart-page__empty">
+      <p>Your cart is empty.</p>
+      <a href="/collections/all" class="btn">Continue shopping</a>
+    </div>
+
+  {% else %}
+    {% if remaining > 0 %}
+      <div class="cart-page__shipping-bar">
+        <p>
+          Add
+          <strong>{{ remaining | money }}</strong>
+          more for free shipping
+        </p>
+        <div class="shipping-bar__track">
+          {% assign progress = cart.total_price | divided_by: free_shipping_threshold | times: 0.01 | times: 100 %}
+          <div class="shipping-bar__fill" style="width: {{ progress | at_most: 100 }}%"></div>
+        </div>
+      </div>
+    {% else %}
+      <div class="cart-page__shipping-bar cart-page__shipping-bar--reached">
+        <p>🎉 You've unlocked free shipping!</p>
+      </div>
+    {% endif %}
+
+    <form action="/cart" method="post" novalidate data-cart-form>
+      <div class="cart-page__items">
+        {% for item in cart.items %}
+          <div class="cart-item" data-cart-item="{{ item.key }}">
+            <a href="{{ item.url }}" class="cart-item__image-wrap">
+              <img
+                src="{{ item.image | image_url: width: 120 }}"
+                alt="{{ item.title | escape }}"
+                width="120"
+                height="120"
+                loading="lazy"
+              >
+            </a>
+
+            <div class="cart-item__details">
+              <a href="{{ item.url }}" class="cart-item__title">
+                {{ item.product_title }}
+              </a>
+
+              {% unless item.variant_title == 'Default Title' %}
+                <p class="cart-item__variant">{{ item.variant_title }}</p>
+              {% endunless %}
+
+              {% if item.properties.size > 0 %}
+                <ul class="cart-item__properties">
+                  {% for p in item.properties %}
+                    {% unless p.last == blank %}
+                      <li>{{ p.first }}: {{ p.last }}</li>
+                    {% endunless %}
+                  {% endfor %}
+                </ul>
+              {% endif %}
+
+              <div class="cart-item__bottom">
+                <div class="cart-item__quantity">
+                  <button
+                    type="button"
+                    class="qty-btn"
+                    data-qty-change="{{ item.key }}"
+                    data-qty="{{ item.quantity | minus: 1 }}"
+                    {% if item.quantity <= 1 %}disabled{% endif %}
+                    aria-label="Decrease quantity"
+                  >
+                    &minus;
+                  </button>
+
+                  <input
+                    type="number"
+                    name="updates[]"
+                    id="updates_{{ item.key }}"
+                    value="{{ item.quantity }}"
+                    min="0"
+                    aria-label="Quantity for {{ item.title | escape }}"
+                    class="qty-input"
+                    data-qty-input="{{ item.key }}"
+                  >
+
+                  <button
+                    type="button"
+                    class="qty-btn"
+                    data-qty-change="{{ item.key }}"
+                    data-qty="{{ item.quantity | plus: 1 }}"
+                    aria-label="Increase quantity"
+                  >
+                    &plus;
+                  </button>
+                </div>
+
+                <div class="cart-item__price">
+                  {% if item.original_line_price != item.final_line_price %}
+                    <s class="cart-item__price--compare">
+                      {{ item.original_line_price | money }}
+                    </s>
+                  {% endif %}
+                  <span>{{ item.final_line_price | money }}</span>
+                </div>
+
+                <a
+                  href="/cart/change?line={{ forloop.index }}&quantity=0"
+                  class="cart-item__remove"
+                  aria-label="Remove {{ item.title | escape }}"
+                  data-remove="{{ item.key }}"
+                >
+                  Remove
+                </a>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="cart-page__footer">
+        <div class="cart-page__discounts">
+          {% for discount in cart.cart_level_discount_applications %}
+            <div class="cart-discount">
+              <span>{{ discount.title }}</span>
+              <span>&minus;{{ discount.total_allocated_amount | money }}</span>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="cart-page__totals">
+          <div class="cart-totals__row">
+            <span>Subtotal</span>
+            <span>{{ cart.total_price | money }}</span>
+          </div>
+          <p class="cart-totals__note">Taxes and shipping calculated at checkout</p>
+        </div>
+
+        <button type="submit" name="checkout" class="btn btn--primary btn--full">
+          Checkout &mdash; {{ cart.total_price | money }}
+        </button>
+      </div>
+    </form>
+  {% endif %}
+</div>
+
+<script>
+  document.querySelectorAll('[data-qty-change]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const key = btn.dataset.qtyChange;
+      const qty = parseInt(btn.dataset.qty, 10);
+
+      await fetch('/cart/change.js', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: key, quantity: qty }),
+      });
+
+      window.location.reload();
+    });
+  });
+</script>
